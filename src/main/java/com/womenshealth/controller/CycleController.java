@@ -9,6 +9,7 @@ import org.springframework.security.core.Authentication;
 
 import com.womenshealth.dto.CycleRequestDTO;
 import com.womenshealth.dto.CycleResponseDTO;
+import com.womenshealth.dto.UpdateCycleEndDateRequestDTO;
 import com.womenshealth.service.CycleService;
 
 import jakarta.validation.Valid;
@@ -35,5 +36,10 @@ public class CycleController {
 	@GetMapping
 	public List<CycleResponseDTO> getCycles(Authentication authentication) {
 		return cycleService.getCycles(authentication.getName());
+	}
+	
+	@PatchMapping("/{cycleId}/end-date")
+	public CycleResponseDTO updateCycleEndDate(@PathVariable Long cycleId, @RequestBody UpdateCycleEndDateRequestDTO request, Authentication authentication) {
+		return cycleService.updateCycleEndDate(authentication.getName(), cycleId, request.getEndDate());
 	}
 }

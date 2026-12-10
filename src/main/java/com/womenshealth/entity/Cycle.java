@@ -54,6 +54,10 @@ public class Cycle {
 		return this.endDate;
 	}
 	
+	public void setEndDate(LocalDate endDate) {
+		this.endDate = endDate;
+	}
+	
 	public String getFlow() {
 		return this.flow;
 	}

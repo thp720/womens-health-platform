@@ -84,4 +84,41 @@ public class CycleService {
 		}
 		return responses;
 	}
+	
+	public CycleResponseDTO updateCycleEndDate(String email, Long cycleId, LocalDate endDate) {
+		User user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new UserNotFoundException("User not found"));
+		Cycle cycle = cycleRepository.findByIdAndUserId(cycleId, user.getId())
+				.orElseThrow(() -> new IllegalArgumentException("Cycle not found"));
+		if(endDate != null && endDate.isBefore(cycle.getStartDate())) {
+			throw new IllegalArgumentException("End date cannot be before start date");
+		}
+		if(endDate != null && endDate.isAfter(LocalDate.now())) {
+			throw new IllegalArgumentException("End date cannot be in the future");
+		}
+		//Fetch existing cycles for validation - to check if new endDate is overlapping with an existing period date
+		List<Cycle> existingCycles = cycleRepository.findByUserIdOrderByStartDateDesc(user.getId());
+		for(Cycle existingCycle : existingCycles) {
+			//Skip the cycle we are updating
+			if(existingCycle.getId().equals(cycleId)) {
+				continue;
+			}
+			LocalDate existingEndDate = existingCycle.getEndDate();
+			//Checking if start date in cycle to be updated is before end date in saved cycles
+			boolean startsBeforeOtherEnds = existingEndDate == null || !cycle.getStartDate().isAfter(existingEndDate);
+			//Checking if end date to be updated is after the start date in saved cycles
+			boolean endsAfterOtherStarts = endDate == null || !endDate.isBefore(existingCycle.getStartDate());
+			if(startsBeforeOtherEnds && endsAfterOtherStarts) {
+				throw new IllegalArgumentException("Your period dates are overlapping");
+			}
+		}
+		cycle.setEndDate(endDate);
+		Cycle savedCycle = cycleRepository.save(cycle);
+		return new CycleResponseDTO(
+				savedCycle.getId(),
+				savedCycle.getStartDate(),
+				savedCycle.getEndDate(),
+				savedCycle.getFlow(),
+				savedCycle.getNotes());
+	}
 }
