@@ -4,12 +4,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.womenshealth.dto.LoginResponseDTO;
+import com.womenshealth.dto.ProfileResponseDTO;
 import com.womenshealth.dto.RegisterResponseDTO;
 import com.womenshealth.entity.User;
 import com.womenshealth.repository.UserRepository;
 import com.womenshealth.security.JwtService;
 import com.womenshealth.exception.EmailAlreadyExistsException;
 import com.womenshealth.exception.InvalidCredentialsException;
+import com.womenshealth.exception.UserNotFoundException;
 
 @Service
 public class UserService {
@@ -47,5 +49,39 @@ public class UserService {
 				user.getId(),
 				user.getName(),
 				jwtService.generateToken(email));
+	}
+	
+	public ProfileResponseDTO getProfile(String email) {
+		User user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new UserNotFoundException("User not found"));
+		return new ProfileResponseDTO(
+				user.getId(),
+				user.getName(),
+				user.getEmail());
+	}
+	
+	public ProfileResponseDTO updateProfile(String email, String name) {
+		User user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new UserNotFoundException("User not found"));
+		user.setName(name);
+		User savedUser = userRepository.save(user);
+		return new ProfileResponseDTO(
+				savedUser.getId(),
+				savedUser.getName(),
+				savedUser.getEmail());
+	}
+	
+	public void changePassword(String email, String currentPassword, String newPassword, String confirmPassword) {
+		User user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new UserNotFoundException("User not found"));
+		if(!passwordEncoder.matches(currentPassword, user.getPassword())) {
+			throw new InvalidCredentialsException("Current password is incorrect");
+		}
+		if(!newPassword.equals(confirmPassword)) {
+			throw new IllegalArgumentException("New passwords do not match");
+		}
+		String hashedPasswordNew = passwordEncoder.encode(newPassword);
+		user.setPassword(hashedPasswordNew);
+		userRepository.save(user);
 	}
 }
